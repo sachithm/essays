@@ -1,55 +1,39 @@
 # Deployment
 
-**Hosting: TBD — confirm with the owner.** The repository does not record a
-host, domain, or deploy pipeline, so this document only covers what is known
-and verifiable from the repo.
+**Hosting: `https://essays.sachithm.com`** — served by **Caddy** on the shared Hetzner VPS,
+not Apache. Caddy's root is `/srv/essays`, mounted read-only from the `sachithm-deploy` repo
+(`docker-compose.yml`: `./essays:/srv/essays:ro`).
 
 ## What is deployed
 
-A no-build static site served exactly as it exists in the repo. There is no
-`package.json`, bundler, or CI workflow, and nothing needs to be compiled.
-Uploading the files is the deployment.
+A no-build static site served exactly as it exists in the repo. There is no `package.json`,
+bundler, or CI. Syncing the files is the deployment.
 
-The site relies on Apache configuration in `.htaccess` (based on HTML5
-Boilerplate), which suggests Apache hosting. That file is not used by most
-non-Apache static hosts and is ignored by simple dev servers.
+## How to deploy
 
-## How to deploy (host-agnostic)
+1. Sync this repo into the `essays/` directory of the `sachithm-deploy` checkout on the server
+   (`/opt/sachithm`). Exclude `.git/` and local scratch files, e.g.:
+   ```sh
+   rsync -a --delete --exclude .git --exclude untracked ~/code/essays/ /opt/sachithm/essays/
+   ```
+2. Caddy serves the files directly — no image rebuild. A reload is only needed if the mount or
+   `docker-compose.yml` changes (`docker compose up -d caddy`).
+3. Verify `https://essays.sachithm.com/`.
 
-1. Get the current `main` branch (e.g. `git clone`/`git pull`).
-2. Upload the site contents to the host's web root (the document root that
-   serves the domain), preserving the directory layout:
-   - all root `*.html` files (`index.html`, `essay1.html`, `essay2.html`,
-     `essay3.html`, `sonal.html`, `uvin.html`, `404.html`)
-   - `css/`, `js/`, `img/`
-   - `robots.txt`, `site.webmanifest`, `browserconfig.xml`, `humans.txt`
-   - favicons and tile/manifest images (`favicon.ico`, `favicon-*.png`,
-     `apple-touch-icon.png`, `android-chrome-*.png`, `icon.png`, `tile*.png`)
-   - `.htaccess` (hidden file — make sure the upload method includes it)
-3. Ensure the server is Apache with `AllowOverride` enabled for the web root so
-   `.htaccess` is honoured, and that required modules are available
-   (`mod_rewrite`, `mod_headers`, `mod_mime`, `mod_deflate`, `mod_expires`,
-   `mod_autoindex`; all are optional-guarded with `<IfModule>`).
-4. Do **not** upload `.git/`, `doc/` (boilerplate docs), or local scratch files.
+## Production vs `.htaccess`
 
-Any transfer method works — SFTP/FTP, `rsync`, or a `git pull` on the server.
-No command is prescribed here because the host is unconfirmed.
+Production is **Caddy `file_server`**, so `.htaccess` (Apache) is **inert**: the custom 404,
+caching, compression, and `www` rules in it do **not** apply in production. Keep `.htaccess`
+only for an Apache-style local preview.
 
 ## Post-deploy checks
 
-- `https://<domain>/` loads and the three essay links work.
-- A bad URL returns the custom `404.html` (confirms `.htaccess` is active).
+- `https://essays.sachithm.com/` loads and the essay links work.
 - CSS, JS, fonts, and images load (relative paths intact).
 - Night-mode toggle persists across pages (localStorage).
-- If the domain supports HTTPS and `www`, confirm which variant is canonical;
-  the `.htaccess` currently strips `www.` and does not force HTTPS.
 
 ## Caveats
 
-- Long-lived caching (CSS/JS for one year) is set in `.htaccess`; since asset
-  filenames are not versioned, changed files may stay cached for returning
-  visitors unless caches are purged or filenames change.
-- Google Analytics uses the placeholder ID `UA-XXXXX-Y`; no live analytics is
-  configured in the repo.
-- Domain, TLS, DNS, and provider-specific settings are outside this repo and
-  must be confirmed with the owner.
+- Google Analytics uses the placeholder ID `UA-XXXXX-Y`; no live analytics is configured.
+- The one-year CSS/JS caching in `.htaccess` does not apply under Caddy.
+- DNS/TLS for `essays.sachithm.com` are managed on the VPS/Gandi (see `sachithm-deploy`).

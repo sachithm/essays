@@ -52,11 +52,13 @@ handling, rewrites, compression and caching headers only apply under Apache.
   access for the intended typography.
 - Google Analytics is still wired to the placeholder ID `UA-XXXXX-Y`; do not
   assume analytics is live.
-- `.htaccess` is active Apache config (HTML5 Boilerplate): custom 404, hidden
-  file blocking, `Options -Indexes`, `www.` stripping, MIME/charset fixes, CORS
-  for fonts/images, deflate + long-lived caching. CSS/JS are cached for one
-  year while filenames are unhashed — bump/rename assets or clear caches after
-  changing them.
+- **Production is Caddy** (`essays.sachithm.com`, `file_server`) — so the `.htaccess`
+  (Apache) rules are **inert in production**; they only apply under an Apache server
+  (e.g. local preview). See `DEPLOY.md`.
+- `.htaccess` (HTML5 Boilerplate) documents those Apache rules: custom 404, hidden-file
+  blocking, `Options -Indexes`, `www.` stripping, MIME/charset fixes, CORS for
+  fonts/images, deflate + one-year caching. Asset filenames are unhashed, so bump/rename
+  assets after changing them.
 - Formatting follows `.editorconfig`: UTF-8, 2-space indent, LF, final newline.
 - `.gitignore` ignores `/untracked`; don't commit local scratch files. No
   secrets, environment files, or generated artifacts belong in this repo.
